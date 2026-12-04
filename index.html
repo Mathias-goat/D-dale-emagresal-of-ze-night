@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEON DÉDALE · Laser Maze</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bg-aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="bg-grid" aria-hidden="true"></div>
+<div class="scanlines" aria-hidden="true"></div>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="logo" data-text="NEON//DÉDALE">NEON<span>//</span>DÉDALE</div>
+      <div class="sub">Laser maze · Défi Laser Game Evolution · Nuit de l'Info</div>
+    </div>
+    <div class="top-actions">
+      <span class="chip" id="netChip"><i class="dot"></i><span id="netText">Hors ligne</span></span>
+      <button class="icon-btn help" id="btnRules" title="Règles du jeu (H)">?</button>
+      <button class="icon-btn" id="btnMusic" title="Musique (M)" aria-pressed="true">♫</button>
+      <button class="icon-btn" id="btnSfx" title="Effets sonores (N)" aria-pressed="true">◉</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <main class="panel gamebox">
+      <div class="gamebar" id="gamebar">
+        <span class="gb-mode" id="gbMode">Arcade</span>
+        <button class="gbtn" id="btnPause" title="Pause (Échap ou P)"><span id="pauseIco">❚❚</span> <span id="pauseLbl">Pause</span> <kbd>Échap</kbd></button>
+        <button class="gbtn danger" id="btnExit" title="Quitter la partie">✕ Quitter</button>
+      </div>
+      <div class="hud">
+        <div class="stat"><small id="lvlLabel">Niveau</small><b id="hLevel">1</b></div>
+        <div class="stat big"><small id="timeLabel">Temps</small><b id="hTime">90</b></div>
+        <div class="stat"><small id="scoreLabel">Score</small><b id="hScore">0</b></div>
+        <div class="stat combo"><small id="comboLabel">Combo</small><b id="hCombo">x1</b></div>
+        <div class="stat"><small id="doorsLabel">Portes</small><b id="hDoors">0</b></div>
+        <div class="stat p2only"><small id="score2Label">Joueur 2</small><b id="hScore2">0</b></div>
+      </div>
+
+      <div class="stage" id="stage">
+        <canvas id="game" aria-label="Zone de jeu"></canvas>
+
+        <!-- MENU -->
+        <div class="overlay" id="menu">
+          <div class="modal menu-modal">
+            <h1 class="title" data-text="NEON DÉDALE">NEON DÉDALE</h1>
+            <div class="menu-col">
+            <span class="col-label">1 · Mode de jeu</span>
+            <div class="modes" role="radiogroup" aria-label="Mode de jeu">
+              <button class="mode active" data-mode="arcade" role="radio" aria-checked="true">
+                <b>Arcade</b><small>90 s, niveaux infinis. Les portes peuvent te rendre du temps.</small>
+              </button>
+              <button class="mode" data-mode="chrono" role="radio" aria-checked="false">
+                <b>Contre-la-montre</b><small>5 labyrinthes. Le chrono le plus court gagne.</small>
+              </button>
+              <button class="mode" data-mode="campagne" role="radio" aria-checked="false">
+                <b>Campagne</b><small>5 étages de plus en plus durs, puis le boss final.</small>
+              </button>
+              <button class="mode" data-mode="carnage" role="radio" aria-checked="false">
+                <b>Carnage</b><small>Vagues de drones à l'infini. Survis le plus longtemps.</small>
+              </button>
+              <button class="mode" data-mode="duel" role="radio" aria-checked="false">
+                <b>Duel local</b><small>2 joueurs, 1 clavier. 5 manches, 5 arènes, 5 règles.</small>
+              </button>
+            </div>
+            </div>
+            <div class="menu-col">
+            <div class="chars-pick">
+              <span class="col-label">2 · Personnage</span>
+              <div class="chars" id="charList" role="radiogroup" aria-label="Personnage"></div>
+              <p class="char-power" id="charPower"></p>
+            </div>
+            <div class="names">
+              <label><span>Pseudo J1</span><input id="name1" maxlength="14" value="Agent" autocomplete="off"></label>
+              <label class="p2field"><span>Pseudo J2</span><input id="name2" maxlength="14" value="Rival" autocomplete="off"></label>
+            </div>
+            <div class="arena-pick p2field" role="group" aria-label="Manches du duel">
+              <span class="col-label">2 · Manches</span>
+              <div class="arena-btns">
+                <button class="arena-btn active" data-arena="all">Tournoi complet</button>
+                <button class="arena-btn" data-arena="0">Élimination</button>
+                <button class="arena-btn" data-arena="1">Capture du cristal</button>
+                <button class="arena-btn" data-arena="2">Roi de la zone</button>
+                <button class="arena-btn" data-arena="3">Collecte d'énergie</button>
+                <button class="arena-btn" data-arena="4">Ricochet mortel</button>
+              </div>
+            </div>
+            <button class="btn primary" id="btnStart">Lancer la partie</button>
+            <button class="btn ghost" id="btnRules2">📖 Règles du jeu</button>
+            <button class="btn ghost hidden" id="btnSpectate">👁 Vue visiteur</button>
+            </div>
+            <p class="hint" id="ctrlHint">ZQSD / flèches : bouger · Souris ou Espace : tirer · E / clic droit : brèche</p>
+          </div>
+        </div>
+
+        <!-- PAUSE -->
+        <div class="overlay hidden" id="pause">
+          <div class="modal small">
+            <h2>Pause</h2>
+            <p class="lead">Le temps est arrêté.</p>
+            <button class="btn primary" id="btnResume">▶ Reprendre</button>
+            <button class="btn ghost" id="btnRules3">📖 Règles du jeu</button>
+            <button class="btn ghost danger" id="btnQuit">✕ Quitter la partie</button>
+          </div>
+        </div>
+
+        <!-- FIN -->
+        <div class="overlay hidden" id="over">
+          <div class="modal">
+            <h2 id="overTitle">Fin de partie</h2>
+            <p class="lead" id="overSub"></p>
+            <div class="results" id="results"></div>
+            <button class="btn primary" id="btnAgain">Rejouer (R)</button>
+            <button class="btn ghost" id="btnMenu">Menu</button>
+          </div>
+        </div>
+
+        <!-- SPECTATEUR -->
+        <div class="spect hidden" id="spect">
+          <div class="spect-head"><b>👁 Vue visiteur</b><button class="icon-btn sm" id="btnSpectClose" title="Fermer">✕</button></div>
+          <ul id="liveList"><li class="muted">Aucune partie en cours…</li></ul>
+        </div>
+
+        <div class="roundcard hidden" id="roundCard">
+          <div class="rc-inner">
+            <small id="rcTop">Manche 1 / 5</small>
+            <h2 id="rcTitle">Élimination</h2>
+            <p class="rc-place" id="rcPlace"></p>
+            <ul id="rcRules"></ul>
+            <div class="rc-score" id="rcScore"></div>
+            <p class="rc-cd" id="rcCd"></p>
+          </div>
+        </div>
+        <div class="banner" id="banner"></div>
+        <div class="fps hidden" id="fps">— FPS</div>
+      </div>
+
+      <div class="hintbar" id="hint" aria-live="polite"><b id="hintTag">Astuce</b><span id="hintText">Appuie sur <kbd>H</kbd> à tout moment pour revoir les règles.</span></div>
+
+      <div class="touch" id="touch" aria-hidden="true">
+        <div class="stick" id="stick"><i id="knob"></i></div>
+        <div class="tbtns">
+          <button id="tBreach">Brèche</button>
+          <button id="tFire">Tir</button>
+        </div>
+      </div>
+
+      <p class="foot">Musique et bruitages synthétisés en direct (Web Audio), 100 % libres de droits.</p>
+    </main>
+
+    <aside class="side">
+      <section class="panel card goal">
+        <h3>Objectif</h3>
+        <p id="goalText">Atteins la sortie verte <b class="exit-word">EXIT</b> avant la fin du temps.</p>
+        <div class="goal-dist" id="goalDistRow"><span id="goalPre">Sortie à</span><b id="goalDist">—</b><span id="goalPost">cases</span></div>
+      </section>
+      <section class="panel card">
+        <h3>Effets actifs</h3>
+        <div id="fxList" class="fx-list"><span class="muted">Aucun effet. Franchis une porte…</span></div>
+      </section>
+
+      <section class="panel card">
+        <h3>Séquences secrètes <span class="count" id="secCount">0/4</span></h3>
+        <ul id="secList" class="sec-list"></ul>
+        <p class="tiny">Enchaîne 3 portes : c'est leur vraie couleur qui compte, même déguisées.</p>
+      </section>
+
+      <section class="panel card">
+        <h3>Journal</h3>
+        <ul id="log" class="log"><li class="muted">En attente du raid…</li></ul>
+      </section>
+
+      <section class="panel card">
+        <h3>Classement <span class="count" id="lbSource">local</span></h3>
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-tab="arcade" role="tab">Arcade</button>
+          <button class="tab" data-tab="chrono" role="tab">Chrono</button>
+          <button class="tab" data-tab="campagne" role="tab">Campagne</button>
+          <button class="tab" data-tab="carnage" role="tab">Carnage</button>
+        </div>
+        <ol id="lb" class="lb"></ol>
+      </section>
+
+      <section class="panel card legend">
+        <h3>Portes</h3>
+        <div class="leg"><i style="--c:var(--cyan)"></i>Bonus</div>
+        <div class="leg"><i style="--c:var(--mag)"></i>Malus</div>
+        <div class="leg"><i style="--c:var(--vio)"></i>Chaos</div>
+        <div class="leg"><i style="--c:#ece8ff"></i>Inconnue (ou menteuse…)</div>
+        <p class="tiny">Les effets d'une porte changent avec le temps. Certains murs fissurés cèdent à la brèche, d'autres sont blindés : −3 s.</p>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<!-- RÈGLES DU JEU -->
+<div class="rules hidden" id="rules" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+  <div class="rules-box">
+    <div class="rules-head">
+      <h2 id="rulesTitle">Règles du jeu</h2>
+      <button class="icon-btn" id="btnRulesClose" title="Fermer (Échap)">✕</button>
+    </div>
+    <div class="rules-grid">
+      <section class="rule big">
+        <h3><i>1</i>Le but</h3>
+        <p>Tu es un joueur de laser game coincé dans un labyrinthe. <b>Trouve la sortie verte « EXIT »</b> (en bas à droite) avant la fin du temps. Chaque sortie t'envoie dans un nouveau labyrinthe et rapporte des points.</p>
+        <p>En chemin : franchis des <b>portes</b> qui changent les règles, tire sur les <b>drones</b> et ouvre des <b>raccourcis</b> dans les murs.</p>
+      </section>
+      <section class="rule">
+        <h3><i>2</i>Les commandes</h3>
+        <table class="keys-t">
+          <tr><td>Bouger</td><td><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> ou flèches</td></tr>
+          <tr><td>Viser</td><td>la souris</td></tr>
+          <tr><td>Tirer</td><td>clic gauche ou <kbd>Espace</kbd></td></tr>
+          <tr><td>Brèche</td><td>clic droit ou <kbd>E</kbd></td></tr>
+          <tr><td>Pause</td><td><kbd>Échap</kbd> ou <kbd>P</kbd>, ou le bouton Pause</td></tr>
+          <tr><td>Quitter</td><td>bouton Quitter (au-dessus du jeu)</td></tr>
+          <tr><td>Règles</td><td><kbd>H</kbd></td></tr>
+          <tr><td>FPS</td><td><kbd>F</kbd> affiche la fluidité</td></tr>
+        </table>
+        <p class="small">Duel : J1 = ZQSD + Espace + E. J2 = flèches + Entrée + Ctrl droit. On vise dans la direction où l'on marche.</p>
+      </section>
+      <section class="rule">
+        <h3><i>3</i>Les drones rouges</h3>
+        <p>Ils patrouillent, te poursuivent quand tu es proche et tirent. <b>Leur œil devient blanc juste avant de tirer</b> : esquive.</p>
+        <p>Touché : bloqué 1 s, −100 pts, combo perdu. Comme au laser game, tu ne meurs pas.</p>
+        <p>Tire-leur dessus : drone hors service 5 s et +150 pts.</p>
+      </section>
+      <section class="rule">
+        <h3><i>4</i>Murs fissurés et brèche</h3>
+        <p>Certains murs ont des fissures. La <b>brèche</b> (boule violette lente) peut les faire sauter :</p>
+        <ul><li><b class="ok">Le mur cède</b> : raccourci ouvert, +80 pts.</li><li><b class="ko">Mur blindé</b> : rien ne se passe, −3 s.</li></ul>
+        <p class="small">Les deux se ressemblent : c'est un pari. L'effet Radar montre les bons murs en vert.</p>
+      </section>
+      <section class="rule big">
+        <h3><i>5</i>Les portes</h3>
+        <p>Une porte est une barrière lumineuse en travers d'un couloir. <b>Passe dedans</b> : elle déclenche un effet, affiché en haut de l'écran et dans « Effets actifs ». Sa couleur annonce le type d'effet :</p>
+        <div class="kinds">
+          <span style="--c:var(--cyan)"><i>+</i>Cyan = bonus</span>
+          <span style="--c:var(--mag)"><i>−</i>Rose = malus</span>
+          <span style="--c:var(--vio)"><i>~</i>Violet = chaos</span>
+          <span style="--c:#ece8ff"><i>?</i>Blanc = mystère</span>
+        </div>
+        <ul class="small">
+          <li>Une porte <b>change d'effet</b> toutes les 6 à 11 secondes : sa couleur change avec.</li>
+          <li>Les portes blanches <b>?</b> cachent leur couleur, et quelques portes <b>mentent</b>.</li>
+          <li>Après ton passage, la porte devient grise et se recharge pendant 9 s.</li>
+        </ul>
+        <div class="fx-cols" id="rulesFx"></div>
+      </section>
+      <section class="rule">
+        <h3><i>6</i>Points et combo</h3>
+        <table class="pts-t">
+          <tr><td>Passer une porte</td><td>+50</td></tr>
+          <tr><td>Toucher un drone</td><td>+150</td></tr>
+          <tr><td>Ouvrir un raccourci</td><td>+80</td></tr>
+          <tr><td>Atteindre la sortie</td><td>+500</td></tr>
+          <tr><td>Toucher l'adversaire (duel)</td><td>+200</td></tr>
+          <tr><td>Être touché</td><td class="ko">−100</td></tr>
+        </table>
+        <p class="small"><b>Combo</b> : chaque porte ou drone touché fait monter le multiplicateur (jusqu'à x8). Il retombe à x1 après 4 s sans action, ou si tu es touché.</p>
+      </section>
+      <section class="rule">
+        <h3><i>7</i>Séquences secrètes</h3>
+        <p>Passe <b>3 portes d'affilée</b> avec la bonne combinaison de couleurs pour déclencher un super-effet. Il y en a 4 à trouver.</p>
+        <p class="small">C'est la <b>vraie</b> couleur de l'effet qui compte, même si la porte était déguisée. Celles que tu as trouvées s'affichent à droite.</p>
+      </section>
+      <section class="rule">
+        <h3><i>8</i>Les modes</h3>
+        <ul>
+          <li><b>Arcade</b> : 90 s pour faire le plus de points. Chaque sortie rend 12 s.</li>
+          <li><b>Contre-la-montre</b> : 5 labyrinthes, le chrono le plus court gagne.</li>
+          <li><b>Campagne</b> : 5 étages (120 s, +20 s par étage) puis le <b>boss final</b>, le Gardien. Bats-le avant la fin du temps.</li>
+          <li><b>Carnage</b> : pas de sortie. Détruis toutes les vagues de drones. Drone détruit +2 s, vague finie +8 s.</li>
+          <li><b>Duel</b> : tournoi à 2 sur le même clavier, en 5 manches (voir ci-dessous).</li>
+        </ul>
+      </section>
+      <section class="rule big">
+        <h3><i>★</i>Les personnages (modes solo)</h3>
+        <p>Avant une partie solo, choisis ton personnage dans le menu. Chacun a un pouvoir différent :</p>
+        <div class="arena-rules" id="rulesChars"></div>
+      </section>
+      <section class="rule big">
+        <h3><i>9</i>Le duel : 5 manches, 5 règles</h3>
+        <p>En duel, chaque manche se joue dans une <b>arène différente</b> avec <b>sa propre règle</b> (75 s maximum). Le premier à gagner <b>3 manches</b> remporte le tournoi. Avant chaque manche, une carte rappelle la règle.</p>
+        <p class="small">Si le temps s'écoule, celui qui mène gagne la manche. À égalité, personne ne marque. Toutes les arènes sont symétriques : aucun joueur n'est avantagé. Dans le menu, tu peux aussi jouer une seule manche.</p>
+        <div class="arena-rules" id="rulesDuel"></div>
+      </section>
+    </div>
+    <button class="btn primary" id="btnRulesOk">J'ai compris, on y va</button>
+  </div>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>
